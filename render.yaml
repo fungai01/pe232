@@ -1,0 +1,53 @@
+services:
+  # PostgreSQL Database
+  - type: pserv
+    name: MovieManagement-db
+    env: docker
+    plan: free
+    region: singapore
+    disk:
+      name: MovieManagement-data
+      mountPath: /var/lib/postgresql/data
+      sizeGB: 1
+    envVars:
+      - key: POSTGRES_DB
+        value: MovieManagementDb
+      - key: POSTGRES_USER
+        value: postgres
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+
+  # Backend API
+  - type: web
+    name: MovieManagement-backend
+    env: docker
+    region: singapore
+    plan: free
+    rootDir: MovieManagement_BE
+    dockerfilePath: Dockerfile
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:80
+      - key: ConnectionStrings__DefaultConnection
+        fromService:
+          type: pserv
+          name: MovieManagement-db
+          envVarKey: DATABASE_URL
+    healthCheckPath: /swagger/index.html
+
+  # Frontend
+  - type: web
+    name: MovieManagement-frontend
+    env: docker
+    region: singapore
+    plan: free
+    rootDir: MovieManagement_FE/post-management
+    dockerfilePath: Dockerfile
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: MovieManagement-backend
+          property: host
